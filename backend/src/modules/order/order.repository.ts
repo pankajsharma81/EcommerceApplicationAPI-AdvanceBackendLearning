@@ -1,4 +1,4 @@
-import { Order, OrderItem, Product } from "../../../generated/prisma/client.js";
+import { Order, OrderItem, OrderStatus, Product } from "../../../generated/prisma/client.js";
 import { Decimal } from "../../../generated/prisma/internal/prismaNamespace.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/app-error.js";
@@ -68,6 +68,93 @@ export class OrderRepository implements IOrderRepository {
 
 
         })
+    }
+
+    async getOrderByUserId(userId: string){
+        const order = await prisma.order.findMany({
+            where: {
+                userId
+            },
+            include:{
+                orderItems:true
+            },
+            orderBy: {
+                createdAt: "desc"
+            }
+        });
+        return order
+    }
+
+    async getOrderById(userId: string, orderId: string): Promise<(Order & { orderItems: OrderItem[]; }) | null> {
+        return await prisma.order.findFirst({
+            where: {
+                id: orderId,
+                userId
+            },
+            include:{
+                orderItems: true
+            }
+        })
+    }
+
+    async cancelOrder(userId: string, orderId: string): Promise<(Order & { orderItems: OrderItem[]; })> {
+        return await prisma.$transaction(async (tx)=> {
+            // update order status
+            const result = await tx.order.updateMany({
+                where: {
+                    id: orderId,
+                    userId,
+                    status: OrderStatus.PENDING
+                },
+                data: {
+                    status: OrderStatus.CANCELLED
+                }
+            })
+
+            if(result.count === 0 ){
+                throw new AppError("Order cannot be cancelled", 409);
+            }
+
+            // Restore product stock
+            const orderItems = await tx.orderItem.findMany({
+                where: {
+                    orderId
+                }
+            })
+
+            for(const item of orderItems){
+                await tx.product.update({
+                    where: {
+                        id: item.productId
+                    },
+                    data: {
+                        stock: {
+                            increment: item.quantity
+                        }
+                    }
+                })
+            }
+
+            return await tx.order.findUniqueOrThrow({
+                where: {
+                    id: orderId,
+                },
+                include: {
+                    orderItems: true
+                }
+            })
+        })
+    }
+
+    async updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {
+        return prisma.order.update({
+            where:{
+                id: orderId
+            },
+            data: {
+                status
+            }
+        });
     }
 
     

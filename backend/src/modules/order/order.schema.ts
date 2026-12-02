@@ -9,4 +9,9 @@ export const createOrderSchema = z.object({
     ).min(1, "At least one product is required")
 });
 
+export const updateOrderStatusSchema = z.object({
+    status: z.enum(["PENDING", "DELIVERED", "CANCELLED"])
+});
+
 export type createOrderDto = z.infer<typeof createOrderSchema>
+export type updateOrderStatusDto = z.infer<typeof updateOrderStatusSchema>

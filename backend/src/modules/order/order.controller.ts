@@ -15,3 +15,48 @@ export const createOrderController = catchAsync(
     });
   },
 );
+
+export const getMyOrdersController = catchAsync(
+  async (req: Request, res: Response) => {
+    const order = await orderService.getMyOrders(req.user.id);
+
+    sendResponse({
+      res,
+      statusCode: 200,
+      message: "Order fetched successfully",
+      data: order,
+    });
+  },
+);
+
+export const cancelOrderController = catchAsync(
+  async (req: Request, res: Response) => {
+    const order = await orderService.cancelOrder(
+      req.user.id,
+      req.params.orderId as string,
+    );
+
+    sendResponse({
+      res,
+      statusCode: 200,
+      message: "Order cancelled successfully",
+      data: order,
+    });
+  },
+);
+
+export const updateOrderStatusController = catchAsync(
+  async (req: Request, res: Response) => {
+    const order = await orderService.updateOrderStatus(
+      req.params.orderId as string,
+      req.body.status,
+    );
+
+    sendResponse({
+      res,
+      statusCode: 200,
+      message: "Order Status updated Successfully",
+      data: order,
+    });
+  },
+);

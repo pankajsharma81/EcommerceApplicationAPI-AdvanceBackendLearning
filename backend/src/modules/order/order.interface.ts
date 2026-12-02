@@ -1,6 +1,7 @@
 import {
   Order,
   OrderItem,
+  OrderStatus,
   Prisma,
   Product,
 } from "../../../generated/prisma/client.js";
@@ -25,4 +26,11 @@ export interface IOrderRepository {
     totalPrice: Prisma.Decimal,
     totalItems: number,
   ): Promise<Order & { orderItems: OrderItem[] }>;
+
+  getOrderByUserId(userId: string): Promise<(Order & { orderItems: OrderItem[] })[]>;
+
+  getOrderById(userId: string, orderId: string): Promise<(Order & { orderItems: OrderItem[] }) | null>
+  cancelOrder(userId: string, orderId: string): Promise<(Order & { orderItems: OrderItem[] })>
+
+  updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order>
 }

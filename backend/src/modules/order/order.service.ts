@@ -1,4 +1,4 @@
-import { Prisma } from '../../../generated/prisma/client.js';
+import { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
 import { IOrderRepository } from './order.interface.js';
 import { createOrderMapper } from './order.mapper.js';
@@ -65,5 +65,31 @@ export class OrderService {
 
         return createOrderMapper(order)
 
+    }
+
+    async getMyOrders(userId: string){
+        const orders = await this.orderRepository.getOrderByUserId(userId);
+
+        return orders.map(order => createOrderMapper(order))
+    }
+
+    async cancelOrder(userId: string, orderId: string) {
+        const existingOrder = await this.orderRepository.getOrderById(userId, orderId);
+
+        if(!existingOrder){
+            throw new AppError("Order not found", 404);
+        }
+
+        if(existingOrder.status !== OrderStatus.PENDING){
+            throw new AppError("Only pending orders can be cancelled", 400);
+        }
+
+        const order = await this.orderRepository.cancelOrder(userId, orderId);
+    }
+
+    async updateOrderStatus(orderId: string, status: OrderStatus){
+        const order = await this.orderRepository.updateOrderStatus(orderId, status);
+
+        return order;
     }
 }
