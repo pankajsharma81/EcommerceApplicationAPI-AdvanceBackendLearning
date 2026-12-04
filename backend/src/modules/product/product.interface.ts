@@ -1,16 +1,9 @@
 import { Product } from "../../../generated/prisma/client.js";
+import { createProductDto } from "./product.schema.js";
 
 export interface IProductRepository {
   findProductByName(name: string): Promise<Product | null>;
-  createProduct(data: {
-    userId: string;
-    categoryId: string;
-    name: string;
-    description?: string;
-    imageUrls: string[];
-    price: number;
-    stock: number;
-  }): Promise<Product>;
+  createProduct(data: createProductDto): Promise<Product>;
 
   findProductByCategoryId(categoryId: string): Promise<Product[]>;
 

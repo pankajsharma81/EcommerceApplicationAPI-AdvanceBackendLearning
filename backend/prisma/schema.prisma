@@ -44,6 +44,7 @@ model RefreshToken {
 model Address {
   id           String     @id @default(uuid())
   userId       String
+  addressType  String
   addressLine  String
   addressLine2 String?
   city         String
