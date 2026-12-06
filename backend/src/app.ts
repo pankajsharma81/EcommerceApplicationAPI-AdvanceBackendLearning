@@ -7,6 +7,7 @@ import authRoutes from "./modules/auth/auth.route.js";
 import categoryRoutes from "./modules/category/category.route.js";
 import productRoutes from "./modules/product/product.route.js";
 import orderRoutes from "./modules/order/order.route.js";
+import addressRoutes from "./modules/address/address.route.js";
 
 
 const app = express();
@@ -30,6 +31,7 @@ app.use("/api/v1/auth", authRoutes)
 app.use("/api/v1/category", categoryRoutes)
 app.use("/api/v1/product", productRoutes)
 app.use("/api/v1/order", orderRoutes)
+app.use("/api/v1/address", addressRoutes)
 
 app.use(globalErrorHandler);
 
