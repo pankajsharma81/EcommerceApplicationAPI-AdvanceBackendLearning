@@ -1,4 +1,4 @@
-import { Order, OrderItem, OrderStatus, Product } from "../../../generated/prisma/client.js";
+import { Address, Order, OrderItem, OrderStatus, Product } from "../../../generated/prisma/client.js";
 import { Decimal } from "../../../generated/prisma/internal/prismaNamespace.js";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../utils/app-error.js";
@@ -16,7 +16,16 @@ export class OrderRepository implements IOrderRepository {
         })
     };
 
-    async createOrder(userId: string, items: IOrderItemCreate[], totalPrice: Decimal, totalItems: number): Promise<Order & { orderItems: OrderItem[]; }> {
+    async getAddressByUserIdAndAddressId(userId: string, addressId: string): Promise<Address | null> {
+        return prisma.address.findFirst({
+            where: {
+                id: addressId,
+                userId
+            }
+        })
+    };
+
+    async createOrder(userId: string, address: Address, items: IOrderItemCreate[], totalPrice: Decimal, totalItems: number): Promise<Order & { orderItems: OrderItem[]; }> {
 
         return await prisma.$transaction(async (tx) => {
             // 1. Reduce product stock
@@ -41,10 +50,21 @@ export class OrderRepository implements IOrderRepository {
                 }
             }
 
-            // 2. Create Order and Order Items
+            // 2. Create Order with delivery address snapshot
             const order = await tx.order.create({
                 data: {
                     userId,
+
+                    addressId: address.id,
+
+                    deliveryAddressType: address.addressType,
+                    deliveryAddressLine: address.addressLine,
+                    deliveryAddressLine2: address.addressLine2,
+                    deliveryCity: address.city,
+                    deliveryState: address.state,
+                    deliveryPostalCode: address.postalCode,
+                    deliveryCountry: address.country,
+                    
                     totalPrice,
                     totalItems,
                     orderItems: {

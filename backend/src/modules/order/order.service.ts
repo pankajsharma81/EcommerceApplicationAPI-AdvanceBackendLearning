@@ -8,6 +8,12 @@ export class OrderService {
     constructor( private readonly orderRepository: IOrderRepository) {}
 
     async createOrder(userId: string, data: createOrderDto) {
+        // validate address
+        const address = await this.orderRepository.getAddressByUserIdAndAddressId(userId, data.addressId);
+
+        if(!address){
+            throw new AppError("Address not found", 404);
+        }
 
         // check duplicate product IDs
         const productIds = data.items.map(item => item.productId);
@@ -58,6 +64,7 @@ export class OrderService {
         // create order
         const order = await this.orderRepository.createOrder(
             userId,
+            address,
             orderItems,
             totalPrice,
             totalItems

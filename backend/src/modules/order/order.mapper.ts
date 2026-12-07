@@ -10,6 +10,17 @@ export const createOrderMapper = (
     return {
         id: order.id,
         userId: order.userId,
+
+        addressId: order.addressId,
+
+        deliveryAddressType: order.deliveryAddressType,
+        deliveryAddressLine: order.deliveryAddressLine,
+        deliveryAddressLine2: order.deliveryAddressLine2,
+        deliveryCity: order.deliveryCity,
+        deliveryState: order.deliveryState,
+        deliveryPostalCode: order.deliveryPostalCode,
+        deliveryCountry: order.deliveryCountry,
+
         totalPrice: Number(order.totalPrice),
         totalItems: order.totalItems,
         status: order.status,

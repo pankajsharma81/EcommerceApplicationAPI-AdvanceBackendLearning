@@ -1,4 +1,5 @@
 import {
+  Address,
   Order,
   OrderItem,
   OrderStatus,
@@ -20,8 +21,11 @@ export interface IOrderItemCreate {
 export interface IOrderRepository {
   getProductByIds(productIds: string[]): Promise<Product[]>;
 
+  getAddressByUserIdAndAddressId(userId: string, addressId: string): Promise<Address | null>;
+
   createOrder(
     userId: string,
+    address: Address,
     item: IOrderItemCreate[],
     totalPrice: Prisma.Decimal,
     totalItems: number,
