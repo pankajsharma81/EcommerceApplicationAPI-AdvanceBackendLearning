@@ -16,3 +16,26 @@ export interface AddCartItemResponse {
     createdAt: Date;
     updatedAt: Date;
 }
+
+export interface GetMyCartResponse {
+    id: string | null;
+    totalPrice: number;
+    totalItems: number;
+
+    items: {
+        id: string;
+        productId: string;
+        quantity: number;
+        price: number;
+        subTotal: number;
+
+        product: {
+            id: string;
+            name: string;
+            description: string | null;
+            imageUrls: string[];
+            stock: number;
+            isActive: boolean
+        }
+    }[];
+}
