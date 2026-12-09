@@ -92,6 +92,8 @@ export class OrderService {
         }
 
         const order = await this.orderRepository.cancelOrder(userId, orderId);
+
+        return createOrderMapper(order)
     }
 
     async updateOrderStatus(orderId: string, status: OrderStatus){

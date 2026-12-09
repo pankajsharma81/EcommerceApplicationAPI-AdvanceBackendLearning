@@ -1,3 +1,4 @@
+import { includes } from "zod";
 import { Address, Order, OrderItem, OrderStatus, Product } from "../../../generated/prisma/client.js";
 import { Decimal } from "../../../generated/prisma/internal/prismaNamespace.js";
 import { prisma } from "../../lib/prisma.js";
@@ -34,6 +35,7 @@ export class OrderRepository implements IOrderRepository {
                     where:{
                         id: item.productId,
                         isActive: true,
+                        price: item.priceAtPurchase,
                         stock: {
                             gte: item.quantity
                         }
@@ -46,7 +48,7 @@ export class OrderRepository implements IOrderRepository {
                 })
 
                 if(result.count === 0){
-                    throw new AppError("Product unavailable or insufficient stock", 409);
+                    throw new AppError("Product price changed or product is unavailable. Please try again", 409);
                 }
             }
 
@@ -167,14 +169,60 @@ export class OrderRepository implements IOrderRepository {
     }
 
     async updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {
-        return prisma.order.update({
-            where:{
-                id: orderId
-            },
-            data: {
-                status
+        return prisma.$transaction(async (tx) => {
+
+            // only PENDING -> DELIVERED or CANCELLED is allowed
+            if(status !== OrderStatus.DELIVERED && status !== OrderStatus.CANCELLED){
+                throw new AppError("Invalid order status transition", 400)
             }
-        });
+
+            // 1. Update only a PENDING order
+            const result = await tx.order.updateMany({
+                where: {
+                    id: orderId,
+                    status: OrderStatus.PENDING
+                },
+                data: {
+                    status
+                }
+            })
+
+            if(result.count === 0){
+                throw new AppError("Order not found or status cannot be changed. Only pending orders can be updated.", 409)
+            }
+
+
+            // 2. Restore stock only when order is cancelled
+            if(status === OrderStatus.CANCELLED){
+                const orderItems = await tx.orderItem.findMany({
+                    where: {
+                        orderId
+                    }
+                })
+                for (const item of orderItems){
+                    await tx.product.update({
+                        where: {
+                            id: item.productId,
+                        },
+                        data: {
+                            stock: {
+                                increment: item.quantity
+                            }
+                        }
+                    })
+                }
+            }
+                
+            // 4. return updated order
+            return tx.order.findUniqueOrThrow({
+                where: {
+                    id: orderId
+                },
+                include: {
+                    orderItems: true,
+                }
+            })
+        })
     }
 
     
