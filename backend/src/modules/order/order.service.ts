@@ -99,6 +99,6 @@ export class OrderService {
     async updateOrderStatus(orderId: string, status: OrderStatus){
         const order = await this.orderRepository.updateOrderStatus(orderId, status);
 
-        return order;
+        return createOrderMapper(order);
     }
 }

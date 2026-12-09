@@ -1,9 +1,16 @@
 import { Product } from "../../../generated/prisma/client.js";
-import { createProductDto } from "./product.schema.js";
 
 export interface IProductRepository {
   findProductByName(name: string): Promise<Product | null>;
-  createProduct(data: createProductDto): Promise<Product>;
+  createProduct(data: {
+    userId: string;
+    categoryId: string;
+    name: string;
+    description?: string;
+    imageUrls: string[];
+    price: number;
+    stock: number;
+  }): Promise<Product>;
 
   findProductByCategoryId(categoryId: string): Promise<Product[]>;
 
@@ -21,12 +28,13 @@ export interface IProductRepository {
       imageUrls?: string[];
     },
   ): Promise<Product>;
+
+  getProductByIdAndSellerId(
+    productId: string,
+    sellerId: string,
+  ): Promise<Product | null>;
   
-  getProductByIdAndSellerId(productId: string, sellerId: string): Promise<Product | null>
-  deleteProduct(productId: string ): Promise<Product>
+  toggleActiveProduct(productId: string, isActive: boolean): Promise<Product>;
 
-  toggleActiveProduct(productId: string, isActive: boolean): Promise<Product>
-
-  findAllActiveProducts(): Promise<Product[]>
-
+  findAllActiveProducts(): Promise<Product[]>;
 }

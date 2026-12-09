@@ -168,7 +168,7 @@ export class OrderRepository implements IOrderRepository {
         })
     }
 
-    async updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {
+    async updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order & { orderItems: OrderItem[]}> {
         return prisma.$transaction(async (tx) => {
 
             // only PENDING -> DELIVERED or CANCELLED is allowed

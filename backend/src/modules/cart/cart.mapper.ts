@@ -51,7 +51,7 @@ export const getMyCartMapper = (cart: CartResponseInput | null): GetMyCartRespon
             id: item.id,
             productId: item.productId,
             quantity: item.quantity,
-            price: Number(item.quantity),
+            price: Number(item.price),
             subTotal: Number(item.subTotal),
             product:{
                 id: item.product.id,

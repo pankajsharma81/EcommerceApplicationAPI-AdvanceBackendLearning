@@ -31,6 +31,7 @@ export class ProductRepository implements IProductRepository {
     const product = await prisma.product.findMany({
       where: {
         categoryId,
+        isActive: true
       },
       orderBy: {
         createdAt: "desc",
@@ -84,15 +85,6 @@ export class ProductRepository implements IProductRepository {
       }
     })
     return product;
-  }
-
-  async deleteProduct(productId: string): Promise<Product> {
-    const product = await prisma.product.delete({
-      where:{
-        id: productId
-      }
-    })
-    return product
   }
 
   async toggleActiveProduct(productId: string, isActive: boolean): Promise<Product> {

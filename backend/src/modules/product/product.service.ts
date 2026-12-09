@@ -85,7 +85,7 @@ export class ProductService {
       throw new AppError("Product not found or you are not allowed to update it", 404)
     }
 
-    // check category only if categoryid is provided
+    // check category only if categoryId is provided
     if(categoryId){
       const existingCategory = await this.categoryRepository.findCategoryById(categoryId);
 
@@ -98,19 +98,46 @@ export class ProductService {
     let imageUrls: string[] | undefined
 
     if(images.length > 0){
+      // 1. Upload new images
       imageUrls = await Promise.all(
         images.map((image)=> uploadToCloudinary(image))
       )
     }
 
-    const updatedProduct = await this.productRepository.updateProduct(productId, {
-      name,
-      description,
-      price,
-      stock,
-      categoryId,
-      ...(imageUrls && {imageUrls} )
-    });
+    let updatedProduct;
+
+    try {
+      // 2. Update database
+      updatedProduct = await this.productRepository.updateProduct(productId, {
+        name,
+        description,
+        price,
+        stock,
+        categoryId,
+        ...(imageUrls && {imageUrls} )
+      });
+    } catch (error) {
+      // If BD updated fails, cleanup newly uploaded images
+      if(imageUrls){
+        await Promise.allSettled(
+          imageUrls.map((url)=> deleteFromCloudinary(url))
+        )
+      }
+      throw error;
+    }
+
+    // 3. Delete old images only after DB update succeeds
+    if(imageUrls){
+      const deleteResults = await Promise.allSettled(
+        existingProduct.imageUrls.map((url) => deleteFromCloudinary(url))
+      );
+
+      deleteResults.forEach((result) => {
+        if(result.status === "rejected"){
+          console.error("Failed to delete old product image:", result.reason);
+        }
+      })
+    }
 
     return {
       product: mapProductResponse(updatedProduct)
@@ -124,14 +151,10 @@ export class ProductService {
       throw new AppError("Product not found or you are not allowed to delete it", 404)
     }
 
-    const deletedProduct = await this.productRepository.deleteProduct(productId);
-
-    await Promise.all(
-      existingProduct.imageUrls.map((imageUrl)=> deleteFromCloudinary(imageUrl))
-    );
+    const updateProduct = await this.productRepository.toggleActiveProduct(productId, false);
 
     return {
-      product: mapProductResponse(deletedProduct)
+      product: mapProductResponse(updateProduct)
     }
   }
 

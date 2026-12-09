@@ -36,5 +36,5 @@ export interface IOrderRepository {
   getOrderById(userId: string, orderId: string): Promise<(Order & { orderItems: OrderItem[] }) | null>
   cancelOrder(userId: string, orderId: string): Promise<(Order & { orderItems: OrderItem[] })>
 
-  updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order>
+  updateOrderStatus(orderId: string, status: OrderStatus): Promise<Order & {orderItems: OrderItem[]}>
 }

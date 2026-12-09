@@ -78,7 +78,7 @@ export const deleteProduct = catchAsync(
     sendResponse({
       res,
       statusCode: 200,
-      message: "Product deleted Successfully",
+      message: "Product deactivated Successfully",
       data: result
     })
   }
