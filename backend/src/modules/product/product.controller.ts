@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { catchAsync } from "../../utils/catch-async.js";
 import { productService } from "./product.container.js";
 import { sendResponse } from "../../utils/send-response.js";
+import { productQuerySchema } from "./product.schema.js";
 
 export const createProductController = catchAsync(
   async (req: Request, res: Response) => {
@@ -26,7 +27,8 @@ export const createProductController = catchAsync(
 
 export const getProductsByCategoryIdController = catchAsync(
   async(req: Request, res: Response) => {
-    const result = await productService.getProductsByCategoryId(req.params.categoryId as string);
+    const query = productQuerySchema.parse(req.query)
+    const result = await productService.getProductsByCategoryId(req.params.categoryId as string, query);
 
     sendResponse({
       res,
@@ -39,7 +41,8 @@ export const getProductsByCategoryIdController = catchAsync(
 
 export const getAllProducts = catchAsync(
   async(req: Request, res: Response) => {
-    const result = await productService.getAllProducts();
+    const query = productQuerySchema.parse(req.query);
+    const result = await productService.getAllProducts(query);
 
     sendResponse({
       res,
@@ -101,7 +104,8 @@ export const toggleActiveProduct = catchAsync(
 
 export const getAllActiveProducts = catchAsync(
   async (req: Request, res: Response) => {
-    const result = await productService.getAllActiveProducts();
+    const query = productQuerySchema.parse(req.query)
+    const result = await productService.getAllActiveProducts(query);
 
     sendResponse({
       res,

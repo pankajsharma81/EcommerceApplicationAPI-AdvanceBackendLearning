@@ -1,4 +1,5 @@
 import { Product } from "../../../generated/prisma/client.js";
+import { productQueryDto } from "./product.schema.js";
 
 export interface IProductRepository {
   findProductByName(name: string): Promise<Product | null>;
@@ -15,6 +16,15 @@ export interface IProductRepository {
   findProductByCategoryId(categoryId: string): Promise<Product[]>;
 
   findAllProducts(): Promise<Product[]>;
+
+  findProducts( params: {
+    query: productQueryDto;
+    pagination: {
+      skip: number;
+      limit: number;
+    };
+    onlyActive: boolean;
+  }): Promise<{products: Product[]; totalItems: number;}>
 
   findProductById(id: string): Promise<Product | null>;
   updateProduct(

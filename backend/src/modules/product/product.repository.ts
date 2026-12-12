@@ -1,6 +1,7 @@
 import { Product } from "../../../generated/prisma/client.js";
 import { prisma } from "../../lib/prisma.js";
 import { IProductRepository } from "./product.interface.js";
+import { productQueryDto } from "./product.schema.js";
 
 export class ProductRepository implements IProductRepository {
   async createProduct(data: {
@@ -47,6 +48,62 @@ export class ProductRepository implements IProductRepository {
       },
     });
     return products;
+  }
+
+  async findProducts({query, pagination, onlyActive}: { query: productQueryDto; pagination: { skip: number; limit: number; }; onlyActive: boolean; }): Promise<{ products: Product[]; totalItems: number; }> {
+    const {search, categoryId, minPrice, maxPrice, inStock, sortBy, sortOrder} = query;
+
+    const where = {
+      ...( onlyActive && { isActive: true }),
+      ...( categoryId && {categoryId}),
+      ...( search && {
+        OR:[
+          {
+            name: {
+              contains: search,
+              mode: "insensitive" as const,
+            }
+          },
+          {
+            description: {
+              contains: search,
+              mode: "insensitive" as const,
+            }
+          }
+        ]
+      }),
+      
+      ...((minPrice !== undefined || maxPrice !== undefined) && {
+        price:{
+          ...(minPrice !== undefined && {gte: minPrice}),
+          ...(maxPrice !== undefined && {lte: maxPrice}),
+        }
+      }),
+
+      ...(inStock !== undefined && {
+        stock: inStock ? {gt:0} : {equals:0}
+      }),
+
+    }
+      const [products, totalItems] = await Promise.all([
+        prisma.product.findMany({
+          where,
+          skip: pagination.skip,
+          take: pagination.limit,
+          orderBy: {
+            [sortBy]: sortOrder
+          }
+        }),
+
+        prisma.product.count({
+          where
+        }),
+      ])
+
+      return{
+        products,
+        totalItems
+      }
   }
 
   async findProductById(id: string): Promise<Product | null> {

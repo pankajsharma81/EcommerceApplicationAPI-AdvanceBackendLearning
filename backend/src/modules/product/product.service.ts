@@ -1,10 +1,11 @@
 import { AppError } from "../../utils/app-error.js";
 import { deleteFromCloudinary, uploadToCloudinary } from "../../utils/cloudinary.helper.js";
+import { getPagination, getPaginationMeta } from "../../utils/pagination.js";
 
 import { ICategoryRepository } from "../category/category.interface.js";
 import { IProductRepository } from "./product.interface.js";
 import { mapProductResponse } from "./product.mapper.js";
-import { createProductDto, updateProductDto } from "./product.schema.js";
+import { createProductDto, productQueryDto, updateProductDto } from "./product.schema.js";
 
 export class ProductService {
   constructor(
@@ -53,7 +54,7 @@ export class ProductService {
     };
   }
 
-  async getProductsByCategoryId(categoryId: string){
+  async getProductsByCategoryId(categoryId: string, query: productQueryDto){
 
     const existingCategory = await this.categoryRepository.findCategoryById(categoryId);
 
@@ -61,18 +62,49 @@ export class ProductService {
       throw new AppError("Category not found", 404)
     }
 
-    const products = await this.productRepository.findProductByCategoryId(categoryId);
+    const pagination = getPagination({
+      page: query.page,
+      limit: query.limit
+    });
+
+    const result = await this.productRepository.findProducts({
+      query:{
+        ...query,
+        categoryId
+      },
+      pagination,
+      onlyActive: true
+    });
 
     return {
-      products: products.map(mapProductResponse)
+      products: result.products.map(mapProductResponse),
+      pagination: getPaginationMeta({
+        page: pagination.page,
+        limit: pagination.limit,
+        totalItems: result.totalItems
+      })
     }
   }
 
-  async getAllProducts(){
-    const products = await this.productRepository.findAllProducts();
+  async getAllProducts(query: productQueryDto){
+    const pagination = getPagination({
+      page: query.page,
+      limit: query.limit
+    });
+
+    const result = await this.productRepository.findProducts({
+      query,
+      pagination,
+      onlyActive: false,
+    });
 
     return {
-      products: products.map(mapProductResponse)
+      products: result.products.map(mapProductResponse),
+      pagination: getPaginationMeta({
+        page: pagination.page,
+        limit: pagination.limit,
+        totalItems: result.totalItems
+      })
     }
   }
 
@@ -172,11 +204,25 @@ export class ProductService {
     }
   }
 
-  async getAllActiveProducts(){
-    const products = await this.productRepository.findAllActiveProducts();
+  async getAllActiveProducts(query: productQueryDto){
+    const pagination = getPagination({
+      page: query.page,
+      limit: query.limit
+    })
+
+    const result = await this.productRepository.findProducts({
+      query,
+      pagination,
+      onlyActive: true
+    });
 
     return{
-      products: products.map(mapProductResponse)
+      products: result.products.map(mapProductResponse),
+      pagination: getPaginationMeta({
+        page: pagination.page,
+        limit: pagination.limit,
+        totalItems: result.totalItems
+      })
     }
   }
 
