@@ -1,11 +1,20 @@
 import { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
+import { deleteCacheGroup } from '../../utils/cache.helper.js';
 import { IOrderRepository } from './order.interface.js';
 import { createOrderMapper } from './order.mapper.js';
 import { createOrderDto } from './order.schema.js';
 
 export class OrderService {
     constructor( private readonly orderRepository: IOrderRepository) {}
+
+    private async invalidateProductCache(categoryIds: string[]): Promise<void> {
+        await deleteCacheGroup("products:active:keys");
+
+        const uniqueCategoryIds = [...new Set(categoryIds)];
+
+        await Promise.all(uniqueCategoryIds.map(categoryIds => deleteCacheGroup(`products:category:${categoryIds}:keys`)))
+    }
 
     async createOrder(userId: string, data: createOrderDto) {
         // validate address
@@ -70,6 +79,9 @@ export class OrderService {
             totalItems
         );
 
+        // Invalidate product cache after successful transaction
+        await this.invalidateProductCache(products.map(product => product.categoryId))
+
         return createOrderMapper(order)
 
     }
@@ -93,11 +105,23 @@ export class OrderService {
 
         const order = await this.orderRepository.cancelOrder(userId, orderId);
 
+        const products = await this.orderRepository.getProductCategoriesByIds(order.orderItems.map(item => item.productId))
+
+        await this.invalidateProductCache(products.map(product => product.categoryId));
+
         return createOrderMapper(order)
     }
 
     async updateOrderStatus(orderId: string, status: OrderStatus){
         const order = await this.orderRepository.updateOrderStatus(orderId, status);
+
+        if(status === OrderStatus.CANCELLED){
+            const products = await this.orderRepository.getProductCategoriesByIds(
+                order.orderItems.map(product => product.productId)
+            );
+
+        }
+        await this.invalidateProductCache(products.map(product => product.categoryId))
 
         return createOrderMapper(order);
     }
