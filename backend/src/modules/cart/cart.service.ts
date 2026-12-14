@@ -1,8 +1,10 @@
 import { Prisma } from "../../../generated/prisma/client.js";
 import { AppError } from "../../utils/app-error.js";
+import { deleteCache, getCache, setCache } from "../../utils/cache.helper.js";
 import { IProductRepository } from "../product/product.interface.js";
 import { ICartRepository } from "./cart.interface.js";
 import { addCartItemMapper, getMyCartMapper } from "./cart.mapper.js";
+import { GetMyCartResponse } from "./cart.response.js";
 import { addCartItemDto, updateCartItemDto } from "./cart.schema.js";
 
 export class CartService {
@@ -28,16 +30,31 @@ export class CartService {
 
     const cartItem = await this.cartRepository.addCartItem(userId, product.id, data.quantity);
 
+    await deleteCache(`cart:${userId}`)
+
     return addCartItemMapper(cartItem)
   }
 
-  async getMyCart(userId: string){
+  async getMyCart(userId: string): Promise<GetMyCartResponse>{
+    const cacheKey = `cart:${userId}`;
+
+    // 1. Check Redis Cache
+    const cachedCart = await getCache<GetMyCartResponse>(cacheKey);
+
+    if(cachedCart !== null){
+      return cachedCart;
+    }
+
+    // 2. Fetch Cart from database
     const cart = await this.cartRepository.getCartByUserId(userId);
 
     if(!cart){
-      return getMyCartMapper(null)
+      const emptyCart = getMyCartMapper(null)
+      await setCache(cacheKey, emptyCart);
+      return emptyCart
     }
 
+    // 3. Calculate cart totals
     let totalItems = 0;
     let totalPrice = new Prisma.Decimal(0);
 
@@ -55,12 +72,17 @@ export class CartService {
       }
     })
 
-    return getMyCartMapper({
+    const cartResponse = getMyCartMapper({
       id: cart.id,
       totalItems,
       totalPrice,
       items
     })
+
+    // Store response in Redis (TTL: 300 second)
+    await setCache(cacheKey,cartResponse);
+
+    return cartResponse;
   }
 
   async updateCartItem(userId: string, cartItemId: string, data: updateCartItemDto){
@@ -80,6 +102,8 @@ export class CartService {
 
     const updateCartItem = await this.cartRepository.updateCartItem(cartItemId, data.quantity);
 
+    await deleteCache(`cart:${userId}`)
+
     return addCartItemMapper(updateCartItem)
   }
 
@@ -91,6 +115,8 @@ export class CartService {
     }
 
     await this.cartRepository.removeCartItem(cartItemId)
+
+    await deleteCache(`cart:${userId}`);
   }
 
   async clearCart(userId: string){

@@ -1,6 +1,6 @@
 import { OrderStatus, Prisma } from '../../../generated/prisma/client.js';
 import { AppError } from '../../utils/app-error.js';
-import { deleteCacheGroup } from '../../utils/cache.helper.js';
+import { deleteCache, deleteCacheGroup } from '../../utils/cache.helper.js';
 import { IOrderRepository } from './order.interface.js';
 import { createOrderMapper } from './order.mapper.js';
 import { createOrderDto } from './order.schema.js';
@@ -13,7 +13,7 @@ export class OrderService {
 
         const uniqueCategoryIds = [...new Set(categoryIds)];
 
-        await Promise.all(uniqueCategoryIds.map(categoryIds => deleteCacheGroup(`products:category:${categoryIds}:keys`)))
+        await Promise.all(uniqueCategoryIds.map(categoryId => deleteCacheGroup(`products:category:${categoryId}:keys`)))
     }
 
     async createOrder(userId: string, data: createOrderDto) {
@@ -82,6 +82,9 @@ export class OrderService {
         // Invalidate product cache after successful transaction
         await this.invalidateProductCache(products.map(product => product.categoryId))
 
+        // Invalidate user's cart cache
+        await deleteCache(`cart:${userId}`)
+
         return createOrderMapper(order)
 
     }
@@ -105,9 +108,7 @@ export class OrderService {
 
         const order = await this.orderRepository.cancelOrder(userId, orderId);
 
-        const products = await this.orderRepository.getProductCategoriesByIds(order.orderItems.map(item => item.productId))
-
-        await this.invalidateProductCache(products.map(product => product.categoryId));
+        const products = await this.orderRepository.getProductByIds(order.orderItems.map(item => item.productId))
 
         return createOrderMapper(order)
     }
@@ -116,12 +117,12 @@ export class OrderService {
         const order = await this.orderRepository.updateOrderStatus(orderId, status);
 
         if(status === OrderStatus.CANCELLED){
-            const products = await this.orderRepository.getProductCategoriesByIds(
-                order.orderItems.map(product => product.productId)
+            const products = await this.orderRepository.getProductByIds(
+                order.orderItems.map(item => item.productId)
             );
 
+            await this.invalidateProductCache(products.map(product => product.categoryId))
         }
-        await this.invalidateProductCache(products.map(product => product.categoryId))
 
         return createOrderMapper(order);
     }
