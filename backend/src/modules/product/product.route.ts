@@ -12,6 +12,7 @@ import {
   toggleActiveProduct,
   updateProduct,
 } from "./product.controller.js";
+import { rateLimiter } from "../../middlewares/rate-limiter.middleware.js";
 
 const router = express.Router();
 
@@ -19,38 +20,52 @@ router.post(
   "/create-product",
   authenticate,
   authorize("SELLER"),
+  rateLimiter,
   uploadImage.array("images", 5),
   validate(createProductSchema),
   createProductController,
 );
 
-router.get("/category/:categoryId", getProductsByCategoryIdController);
+router.get(
+  "/category/:categoryId",
+  rateLimiter,
+  getProductsByCategoryIdController,
+);
 
-router.get("/products", authenticate, authorize("ADMIN"), getAllProducts);
+router.get(
+  "/products",
+  authenticate,
+  authorize("ADMIN"),
+  rateLimiter,
+  getAllProducts,
+);
 
 router.patch(
   "/update-product/:id",
   authenticate,
   authorize("SELLER"),
-  uploadImage.array("images",5),
+  rateLimiter,
+  uploadImage.array("images", 5),
   validate(updateProductSchema),
-  updateProduct
-)
+  updateProduct,
+);
 
 router.delete(
   "/delete-product/:id",
   authenticate,
   authorize("SELLER"),
-  deleteProduct
-)
+  rateLimiter,
+  deleteProduct,
+);
 
 router.patch(
   "/:id/toggle-active",
   authenticate,
   authorize("SELLER"),
-  toggleActiveProduct
-)
+  rateLimiter,
+  toggleActiveProduct,
+);
 
-router.get("/active-products", getAllActiveProducts)
+router.get("/active-products", rateLimiter, getAllActiveProducts);
 
 export default router;
