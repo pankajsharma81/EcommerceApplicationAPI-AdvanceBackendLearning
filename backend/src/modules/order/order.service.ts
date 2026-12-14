@@ -110,6 +110,10 @@ export class OrderService {
 
         const products = await this.orderRepository.getProductByIds(order.orderItems.map(item => item.productId))
 
+        await this.invalidateProductCache(products.map(product => product.categoryId));
+
+        await deleteCache(`cart:${userId}`)
+
         return createOrderMapper(order)
     }
 
