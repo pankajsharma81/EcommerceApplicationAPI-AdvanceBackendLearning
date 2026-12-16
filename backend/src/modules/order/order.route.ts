@@ -3,14 +3,14 @@ import { authenticate, authorize } from "../../middlewares/auth.middleware.js";
 import { createOrderSchema, updateOrderStatusSchema } from "./order.schema.js";
 import { cancelOrderController, createOrderController, getMyOrdersController, updateOrderStatusController } from "./order.controller.js";
 import { validate } from "../../middlewares/validate.middleware.js";
-import { rateLimiter } from "../../middlewares/rate-limiter.middleware.js";
+import { userLimiter } from "../../middlewares/rate-limiter.middleware.js";
 
 const router = express.Router();
 
 router.post(
     "/create-order",
     authenticate,
-    rateLimiter,
+    userLimiter,
     validate(createOrderSchema),
     createOrderController
 );
@@ -18,22 +18,22 @@ router.post(
 router.get(
     "/get-my-orders",
     authenticate,
-    rateLimiter,
+    userLimiter,
     getMyOrdersController
 )
 
 router.patch(
     "/:orderId/cancel",
     authenticate,
-    rateLimiter,
+    userLimiter,
     cancelOrderController
 )
 
 router.patch(
     "/:orderId/status",
     authenticate,
+    userLimiter,
     authorize("ADMIN"),
-    rateLimiter,
     validate(updateOrderStatusSchema),
     updateOrderStatusController
 )

@@ -27,18 +27,18 @@ if(redisClient){
 
 export const connectRedis = async (): Promise<void> => {
     if(!redisClient){
-        console.warn("REDIS URL is missing. Redis caching is disabled.");
-        return;
+        throw new Error("REDIS_URL is missing. Redis is required.");
     }
 
-    if(redisClient.isOpen){
+    if(redisClient.isReady){
         return;
     }
 
     try {
         await redisClient.connect()
     } catch (error) {
-        console.error("Redis initial connection failed. Application will continue without cache", error)
+        console.error("Redis initial connection failed:", error);
+        throw error;
     }
 };
 

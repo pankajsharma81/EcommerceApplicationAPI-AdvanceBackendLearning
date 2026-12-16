@@ -3,14 +3,14 @@ import { authenticate } from "../../middlewares/auth.middleware.js";
 import { validate } from "../../middlewares/validate.middleware.js";
 import { addCartItemSchema, updateCartItemSchema } from "./cart.schema.js";
 import { addCartItemController, clearCartController, getMyCartController, removeCartItemController, updateCartItemController } from "./cart.controller.js";
-import { rateLimiter } from "../../middlewares/rate-limiter.middleware.js";
+import { userLimiter } from "../../middlewares/rate-limiter.middleware.js";
 
 const router = express.Router()
 
 router.post(
     "/add-to-cart",
     authenticate,
-    rateLimiter,
+    userLimiter,
     validate(addCartItemSchema),
     addCartItemController
 )
@@ -18,14 +18,14 @@ router.post(
 router.get(
     "/my-cart",
     authenticate,
-    rateLimiter,
+    userLimiter,
     getMyCartController
 )
 
 router.patch(
     "/updateCartItem/:cartItemId",
     authenticate,
-    rateLimiter,
+    userLimiter,
     validate(updateCartItemSchema),
     updateCartItemController
 )
@@ -33,14 +33,14 @@ router.patch(
 router.delete(
     "/removeCartItem/:cartItemId",
     authenticate,
-    rateLimiter,
+    userLimiter,
     removeCartItemController
 )
 
 router.delete(
     "/clearCart",
     authenticate,
-    rateLimiter,
+    userLimiter,
     clearCartController
 )
 

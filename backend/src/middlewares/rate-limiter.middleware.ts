@@ -1,47 +1,64 @@
-import { NextFunction, Request, Response } from "express";
-import { redisClient } from "../lib/redis.js";
-import { AppError } from "../utils/app-error.js";
-import { inMemoryRateLimiter } from "../utils/in-memory-rate-limiter.js";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit"
+import { createRateLimitStore } from "../config/rate-limit.config.js"
+import { success } from "zod"
 
-const WINDOW_SECONDS = 10 * 60;
-const MAX_REQUESTS = 300;
 
-export const rateLimiter = async (req: Request, res: Response, next: NextFunction) => {
-    const key = req.user?.id ? `rate-limit:user:${req.user.id}` : `rate-limit:ip:${req.ip}`;
-
-    try {
-        if(redisClient?.isReady){
-            const currentCount = await redisClient.incr(key);
-
-            if(currentCount === 1){
-                await redisClient.expire(key, WINDOW_SECONDS);
-            }
-
-            const remaining = Math.max(0, MAX_REQUESTS - currentCount);
-
-            res.setHeader("X-RateLimit-Limit", MAX_REQUESTS);
-            res.setHeader("X-RateLimit-Remaining", remaining);
-
-            if(currentCount > MAX_REQUESTS){
-                return next(new AppError("Too Many Requests", 429));
-            }
-
-            return next()
-
-        }
-    } catch (error) {
-        console.error("Redis rate limiter failed:", error)
-    }
-
-    // In-Memory fallback
-    const result = inMemoryRateLimiter(key,{windowSeconds: WINDOW_SECONDS, maxRequests: MAX_REQUESTS})
-
-    res.setHeader("X-RateLimit-Limit", MAX_REQUESTS);
-    res.setHeader("X-RateLimit-Remaining", result.remaining);
-
-    if(!result.allowed){
-        return next(new AppError("Too Many Requests", 429));
-    }
-
-    return next();
+const commonConfig = {
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: false,
 }
+
+export const globalLimiter = rateLimit({
+    ...commonConfig,
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    store: createRateLimitStore("global:"),
+    message: {
+        success: false,
+        message: "Too many requests. Please try again later."
+    }
+})
+
+export const authLimiter = rateLimit({
+    ...commonConfig,
+    windowMs: 60 * 1000,
+    limit: 5,
+    store: createRateLimitStore("auth:"),
+    message: {
+        success: false,
+        message: "Too many authentication attempts. Please try again later."
+    }
+})
+
+export const userLimiter = rateLimit({
+    ...commonConfig,
+    windowMs: 60 * 1000,
+    limit: (req) => {
+        if (req.user?.role === "ADMIN") return 6;
+        if (req.user?.role === "SELLER") return 5;
+        return 4;
+    },
+    keyGenerator: (req) => {
+        if(req.user?.id){
+            return `user:${req.user.id}`;
+        }
+        return `ip:${ipKeyGenerator(req.ip ?? "")}`
+    },
+    store: createRateLimitStore("user:"),
+    message: {
+        success: false,
+        message: "Rate limit exceeded from this account"
+    }
+});
+
+export const productLimiter = rateLimit({
+    ...commonConfig,
+    windowMs: 60 * 1000,
+    limit: 30,
+    store: createRateLimitStore("product:"),
+    message: {
+        success: false,
+        message: "Too many product request: Please try again later."
+    }
+})

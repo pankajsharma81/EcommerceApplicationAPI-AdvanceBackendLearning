@@ -9,6 +9,7 @@ import productRoutes from "./modules/product/product.route.js";
 import orderRoutes from "./modules/order/order.route.js";
 import addressRoutes from "./modules/address/address.route.js";
 import cartRoutes from "./modules/cart/cart.route.js";
+import { globalLimiter } from "./middlewares/rate-limiter.middleware.js";
 
 const app = express();
 
@@ -28,6 +29,8 @@ app.get("/health-check", (_req, res) => {
     message: "server is healthy",
   });
 });
+
+app.use("/api", globalLimiter)
 
 app.use("/api/v1/auth", authRoutes)
 app.use("/api/v1/category", categoryRoutes)
